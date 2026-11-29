@@ -26,6 +26,11 @@ const assetsOrigin = resolveAssetsOrigin()
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), cloudflare()],
+  build: {
+    // Emit hashed JS/CSS at the output root so the asset host serves
+    // https://assets.vashfx.org/index-<hash>.js rather than /assets/....
+    assetsDir: '',
+  },
   experimental: {
     renderBuiltUrl(filename, { type }) {
       // Public files (favicon.svg, logo-bimi.svg) keep their root-relative URLs.

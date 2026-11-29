@@ -130,13 +130,13 @@ Production serves the built JS and CSS from `https://assets.vashfx.org`, a custo
 
 | Build | Asset URLs |
 | --- | --- |
-| Workers Builds on `main` (`WORKERS_CI_BRANCH=main`) | `https://assets.vashfx.org/assets/...` |
+| Workers Builds on `main` (`WORKERS_CI_BRANCH=main`) | `https://assets.vashfx.org/index-<hash>.js` |
 | `ASSETS_ORIGIN=https://...` set explicitly | That origin. `ASSETS_ORIGIN=""` turns it off. |
-| Everything else: local, GitHub Actions, preview branches | Same-origin `/assets/...` |
+| Everything else: local, GitHub Actions, preview branches | Same-origin `/index-<hash>.js` |
 
-Preview branches stay same-origin because the asset host only has the production deployment's files. Public files such as `favicon.svg` always stay root-relative.
+Vite's `build.assetsDir` is `''`, so hashed JS and CSS are written to the build root instead of an `assets/` folder. Preview branches stay same-origin because the asset host only has the production deployment's files. Public files such as `favicon.svg` always stay root-relative.
 
-[public/_headers](public/_headers) adds `Access-Control-Allow-Origin: *` to `/assets/*`, which the cross-origin `crossorigin` script and stylesheet requests need. It also sends `X-Robots-Tag: noindex` on `assets.vashfx.org`. These rules apply only to static asset responses, not to Worker responses such as `/api/`.
+[public/_headers](public/_headers) adds `Access-Control-Allow-Origin: *` and `X-Robots-Tag: noindex` to responses from `assets.vashfx.org`. The CORS header is needed by the cross-origin `crossorigin` script and stylesheet requests. A different `ASSETS_ORIGIN` host would need its own `_headers` rule. These rules apply only to static asset responses, not to Worker responses such as `/api/`.
 
 Treat any future `VITE_*` values as public client configuration. Keep credentials out of them and all tracked files. Use ignored local secret files and Cloudflare secrets for private values. [.gitignore](.gitignore) ignores local `.env*` files except `.env.example`; it does not protect files that are already tracked.
 

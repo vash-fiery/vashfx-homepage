@@ -1,8 +1,7 @@
-# Built JS/CSS are loaded cross-origin from https://assets.vashfx.org with
-# `crossorigin`, so they need CORS. These are public, credential-free files.
-/assets/*
-  Access-Control-Allow-Origin: *
-
-# The asset host serves the same files as the homepage; keep it out of search.
+# Production pages load built JS/CSS cross-origin from https://assets.vashfx.org
+# with `crossorigin`, so the asset host needs CORS. These are public,
+# credential-free files. The asset host serves the same files as the homepage,
+# so keep it out of search.
 https://assets.vashfx.org/*
+  Access-Control-Allow-Origin: *
   X-Robots-Tag: noindex
