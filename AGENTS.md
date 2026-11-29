@@ -221,9 +221,9 @@ Current important settings include:
 
 - Worker name: `vashfx-homepage`
 - Worker entry point: `worker/index.ts`
-- Compatibility date: `2026-09-09`
+- Compatibility date: `2026-11-28`
 - `nodejs_compat` enabled through `compatibility_flags`
-- Assets directory: `./dist`
+- Assets directory: `./dist/`
 - Assets binding: `ASSETS`
 - SPA not-found handling enabled
 - Worker-first routes: `/api/*`
