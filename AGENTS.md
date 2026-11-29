@@ -35,12 +35,12 @@ Read dependency ranges from [package.json](package.json) and resolved versions f
 | `src/App.tsx` | Primary application component. |
 | `src/api.ts`, `tests/api.test.ts` | Client API request helper and regression tests. |
 | `src/App.css`, `src/index.css` | Application styling. |
-| `public/` | Static public assets copied by Vite (`favicon.svg`, `logo-bimi.svg`). No `src/assets/` directory currently exists. |
+| `public/` | Static public assets copied by Vite (`favicon.svg`, `logo-bimi.svg`) and the `_headers` rules for static asset responses. No `src/assets/` directory currently exists. |
 | `worker/index.ts` | Cloudflare Worker request handler. |
 | `worker/index.test.ts` | Worker unit tests using `node:test`. |
 | `wrangler.jsonc` | Source of truth for persistent Cloudflare Worker configuration. |
 | `worker-configuration.d.ts` | Committed generated Worker/runtime and binding types. |
-| `vite.config.ts` | Vite and Cloudflare plugin configuration. |
+| `vite.config.ts` | Vite and Cloudflare plugin configuration, including the production asset-host URL rewrite (`https://assets.vashfx.org`). |
 | `package.json`, `package-lock.json` | npm scripts, dependency ranges, and resolved dependency state. |
 | `tsconfig.json` | Project references for app, Node tooling, and Worker TypeScript configurations. |
 | `.oxlintrc.json` | Lint configuration. |

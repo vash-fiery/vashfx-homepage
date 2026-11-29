@@ -53,7 +53,7 @@ Linting and test execution do not replace TypeScript checking; `npm run build` c
 | [src/App.tsx](src/App.tsx) | VashFX landing page, project links, and optional connection check. |
 | [src/api.ts](src/api.ts), [tests/api.test.ts](tests/api.test.ts) | Client API requests, cancellation, and regression tests. |
 | [src/App.css](src/App.css), [src/index.css](src/index.css) | Application and global styles. |
-| [public/](public/) | Static public files: favicon and wordmark logo. |
+| [public/](public/) | Static public files: favicon, wordmark logo, and the [_headers](public/_headers) rules for static asset responses. |
 | [worker/index.ts](worker/index.ts) | Worker entry point and exported `handleRequest` function. |
 | [worker/index.test.ts](worker/index.test.ts) | Direct-handler API and route-boundary tests. |
 | [vite.config.ts](vite.config.ts), [wrangler.jsonc](wrangler.jsonc) | Build plugins and persistent Worker configuration. |
@@ -121,6 +121,22 @@ Compare the header with the resolved top-level Wrangler/workerd toolchain; the V
 ### Environment settings
 
 No root `.env` is tracked or required. The API button uses the same-origin path `/api/`, and the generated Worker environment contains only the `ASSETS` binding. The former API URL, PWA, and long-reply variables were unused and are no longer declared.
+
+### Asset host
+
+Production serves the built JS and CSS from `https://assets.vashfx.org`, a custom domain on the same `vashfx-homepage` Worker. Both hosts serve the same deployment, so the hashed files in the HTML always exist on the asset host.
+
+[vite.config.ts](vite.config.ts) writes absolute asset URLs only when one of these applies:
+
+| Build | Asset URLs |
+| --- | --- |
+| Workers Builds on `main` (`WORKERS_CI_BRANCH=main`) | `https://assets.vashfx.org/assets/...` |
+| `ASSETS_ORIGIN=https://...` set explicitly | That origin. `ASSETS_ORIGIN=""` turns it off. |
+| Everything else: local, GitHub Actions, preview branches | Same-origin `/assets/...` |
+
+Preview branches stay same-origin because the asset host only has the production deployment's files. Public files such as `favicon.svg` always stay root-relative.
+
+[public/_headers](public/_headers) adds `Access-Control-Allow-Origin: *` to `/assets/*`, which the cross-origin `crossorigin` script and stylesheet requests need. It also sends `X-Robots-Tag: noindex` on `assets.vashfx.org`. These rules apply only to static asset responses, not to Worker responses such as `/api/`.
 
 Treat any future `VITE_*` values as public client configuration. Keep credentials out of them and all tracked files. Use ignored local secret files and Cloudflare secrets for private values. [.gitignore](.gitignore) ignores local `.env*` files except `.env.example`; it does not protect files that are already tracked.
 
