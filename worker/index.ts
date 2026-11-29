@@ -14,7 +14,7 @@ export function handleRequest(request: Request) {
           const response = await handleRequest(new Request(`https://assets.vashfx.org${path}`),)
         }
       }
-        return env.ASSETS.fetch(request)
+        return env.ASSETS.fetch(request);
     }
   // }
 
