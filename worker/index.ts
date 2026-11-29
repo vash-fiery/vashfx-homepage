@@ -10,9 +10,11 @@ export function handleRequest(request: Request) {
   export default {
     async fetch(request, env) {
       if (url.pathname.startsWith('/assets/')) {
-        // Handle regular API request...
+        for (const path of ['/assets/']) {
+          const response = await handleRequest(new Request(`https://assets.vashfx.org${path}`),)
+        }
       }
-        return env.ASSETS.fetch(request);
+        return env.ASSETS.fetch(request)
     }
   }
 
