@@ -7,7 +7,7 @@ export function handleRequest(request: Request) {
     })
   }
 
-  export default {
+  // export default {
     async fetch(request, env) {
       if (url.pathname.startsWith('/assets/')) {
         for (const path of ['/assets/']) {
@@ -16,7 +16,7 @@ export function handleRequest(request: Request) {
       }
         return env.ASSETS.fetch(request)
     }
-  }
+  // }
 
   return new Response(null, { status: 404 })
 }
