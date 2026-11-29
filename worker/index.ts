@@ -9,7 +9,7 @@ export function handleRequest(request: Request) {
 
   export default {
   async fetch(request, env) {
-    if (url.pathname.startsWith("/api/")) {
+    if (url.pathname.startsWith("/assets/")) {
       // Handle regular API request...
     }
       return env.ASSETS.fetch(request);
