@@ -53,7 +53,7 @@ Linting and test execution do not replace TypeScript checking; `npm run build` c
 | [src/App.tsx](src/App.tsx) | VashFX landing page, project links, and optional connection check. |
 | [src/api.ts](src/api.ts), [tests/api.test.ts](tests/api.test.ts) | Client API requests, cancellation, and regression tests. |
 | [src/App.css](src/App.css), [src/index.css](src/index.css) | Application and global styles. |
-| [public/](public/) | Static public files: favicon, wordmark logo, and the [_headers](public/_headers) rules for static asset responses. |
+| [public/](public/) | Static public files: favicon, wordmark logo, the [404 page](public/404.html), and the [_headers](public/_headers) rules for static asset responses. |
 | [worker/index.ts](worker/index.ts) | Worker entry point and exported `handleRequest` function. |
 | [worker/index.test.ts](worker/index.test.ts) | Direct-handler API and route-boundary tests. |
 | [vite.config.ts](vite.config.ts), [wrangler.jsonc](wrangler.jsonc) | Build plugins and persistent Worker configuration. |
@@ -90,7 +90,7 @@ The [Worker handler](worker/index.ts) matches the URL pathname and currently acc
 }
 ```
 
-[wrangler.jsonc](wrangler.jsonc) runs the Worker first for `/api/*` and configures static assets with the `ASSETS` binding and single-page-app fallback. Asset routing is separate from the handler: a direct-handler `404` for `/` does not mean the deployed homepage returns `404`.
+[wrangler.jsonc](wrangler.jsonc) runs the Worker first for `/api/*` and configures static assets with the `ASSETS` binding and `404-page` not-found handling. Requests that match no asset and are not under `/api/` get [public/404.html](public/404.html) with HTTP `404`; they do not reach the Worker. This includes `/api` and `/apiary`. Asset routing is separate from the handler: a direct-handler `404` for `/` does not mean the deployed homepage returns `404`.
 
 ## Configuration and generated types
 
@@ -103,7 +103,7 @@ The [Worker handler](worker/index.ts) matches the URL pathname and currently acc
 | Compatibility date | `2026-09-09`. |
 | Compatibility flag | `nodejs_compat`. |
 | Assets | `./dist`, exposed through `ASSETS`. |
-| Asset fallback | `single-page-application`. |
+| Asset not-found handling | `404-page`, served from `public/404.html`. |
 | Worker-first routes | `/api/*`. |
 | Observability | `enabled: true`. |
 | Source maps | `upload_source_maps: true`. |
@@ -163,7 +163,7 @@ For a local browser check with `npm run dev` or `npm run preview`:
 1. Confirm that the counter starts at `0` and increments when clicked.
 2. Click the API button and inspect the network request to `/api/`; the initial `Cloudflare` label alone does not verify API connectivity.
 3. Confirm the loading/disabled state, successful response, and `unavailable` state after a failed request, invalid response, or 10-second timeout. Confirm the button becomes available for retry.
-4. When changing assets or routing, check the homepage and SPA fallback through the local server as well as the API routes.
+4. When changing assets or routing, check the homepage and the 404 page for an unknown path through the local server as well as the API routes.
 
 For documentation-only changes, verify commands, links, paths, and behavior against their source files, then check whitespace and patch errors:
 
@@ -187,7 +187,7 @@ This command builds and publishes remotely. Use `npm run preview` for a local bu
 | --- | --- |
 | [CI](.github/workflows/node.js.yml) | Pushes and PRs to `main`, plus manual dispatch; runs `npm ci`, lint, tests, and build on Node.js `24` and `26`, then uploads build artifacts. |
 | [CodeQL](.github/workflows/codeql.yml) | Scans `javascript-typescript` and `actions` on pushes and PRs to `main`, plus a weekly schedule. |
-| [Labeler](.github/workflows/labeler.yml) | Runs on `pull_request` using the path rules in [.github/labeler.yml](.github/labeler.yml). |
+| [Labeler](.github/workflows/labeler.yml) | Runs on `pull_request`. Applies the branch and path rules in [.github/labeler.yml](.github/labeler.yml), including `claude` for `claude/*` branches. When a same-repository, non-Dependabot PR is opened or reopened, it assigns the repository owner. |
 | [Dependabot](.github/dependabot.yml) | Daily update checks configured for `npm`, `github-actions`, and `docker`. |
 | Cloudflare Workers Builds | Reports `Workers Builds: vashfx-homepage` independently of GitHub Actions. |
 

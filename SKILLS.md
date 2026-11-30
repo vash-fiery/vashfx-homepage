@@ -178,9 +178,9 @@ Use for `worker/index.ts` and other Worker request-handling logic.
 - `/api` without the trailing slash is not currently an API route.
 - `/apiary` and similar lookalike paths are not API routes.
 - Non-API requests that reach the Worker return an empty `404` response.
-- Static SPA assets are served from `dist` by the Cloudflare assets binding.
+- Static assets are served from `dist` by the Cloudflare assets binding. Unmatched non-API requests get `public/404.html` with HTTP `404` from the asset layer.
 
-`handleRequest` is exported for tests and is used by the default `fetch` handler. Keep this test seam unless the task deliberately changes the public module interface. Distinguish direct-handler responses from Cloudflare asset/SPA routing.
+`handleRequest` is exported for tests and is used by the default `fetch` handler. Keep this test seam unless the task deliberately changes the public module interface. Distinguish direct-handler responses from Cloudflare asset routing and its `404-page` handling.
 
 ### Workflow
 
@@ -235,7 +235,7 @@ For route work, explicitly consider cases such as:
 - malformed or unsupported input;
 - expected non-API `404` behavior.
 
-The current tests cover `/api/`, `/api/status?source=test`, `/`, `/api`, and `/apiary`, including JSON content type and response bodies. They do not cover browser interaction or the Cloudflare asset layer. For changes to SPA fallback, bindings, or Worker-first routing, supplement handler tests with local dev/preview checks of the affected URLs and report which runtime was exercised.
+The current tests cover `/api/`, `/api/status?source=test`, `/`, `/api`, and `/apiary`, including JSON content type and response bodies. They do not cover browser interaction or the Cloudflare asset layer. For changes to not-found handling, bindings, or Worker-first routing, supplement handler tests with local dev/preview checks of the affected URLs and report which runtime was exercised.
 
 ## Cloudflare configuration
 
@@ -368,7 +368,7 @@ The `deploy` job is currently commented out, including its condition, Node 24 se
 
 The separate Cloudflare Workers Builds integration is active and reports its own check. A disabled GitHub Actions deployment job does not establish that repository pushes cannot build, upload, or deploy through another integration. Use the check result as evidence of that build only; verify the target and integration settings before reporting production deployment.
 
-CodeQL scans `javascript-typescript` and `actions` on pushes, PRs, and its weekly schedule. Dependabot checks npm and GitHub Actions daily. PR labels come from `.github/labeler.yml` through the `pull_request` labeler workflow. It requests read access to contents and write access to PRs/issues, and has no checkout step.
+CodeQL scans `javascript-typescript` and `actions` on pushes, PRs, and its weekly schedule. Dependabot checks npm and GitHub Actions daily. PR labels come from `.github/labeler.yml` through the `pull_request` labeler workflow; `claude/*` branches get the `claude` label. The workflow also assigns the repository owner when a same-repository, non-Dependabot PR is opened or reopened, through `gh api` with only trusted event values in `env`. It requests read access to contents and write access to PRs/issues, and has no checkout step.
 
 ### Workflow rules
 
