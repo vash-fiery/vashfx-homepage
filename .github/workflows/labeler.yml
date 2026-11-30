@@ -23,3 +23,19 @@ jobs:
         dot: true
         repo-token: ${{ github.token }}
         configuration-path: '.github/labeler.yml'
+
+    # Assign the repository owner when a same-repository PR is opened or
+    # reopened. Fork PRs get a read-only token, and Dependabot PRs are already
+    # assigned through .github/dependabot.yml. Only trusted event values are
+    # passed, through env, and no PR content is evaluated by the shell.
+    - name: Assign repository owner
+      if: >-
+        (github.event.action == 'opened' || github.event.action == 'reopened') &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        ASSIGNEE: ${{ github.repository_owner }}
+      run: gh api --method POST "repos/$REPO/issues/$PR_NUMBER/assignees" -f "assignees[]=$ASSIGNEE" --silent

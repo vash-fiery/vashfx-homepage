@@ -1,6 +1,10 @@
 # Rules for actions/labeler (see .github/workflows/labeler.yml).
 # Head-branch patterns are regular expressions; file patterns are globs.
 
+# Add 'claude' to PRs opened by Claude Code, whose branches are `claude/<name>`
+claude:
+  - head-branch: ['^claude/']
+
 # Add 'bug' to PRs from fix branches, e.g. `fix/...`, `hotfix-...`, `claude/fix-...`
 bug:
   - head-branch: ['^(bug|hot)?fix', '/(bug|hot)?fix']
@@ -11,11 +15,16 @@ documentation:
 
 frontend:
   - changed-files:
-      - any-glob-to-any-file: 'src/**'
+      - any-glob-to-any-file: ['src/**', 'public/**', 'index.html', 'vite.config.ts', 'tsconfig.app.json']
 
 backend:
   - changed-files:
-      - any-glob-to-any-file: 'worker/**'
+      - any-glob-to-any-file: ['worker/**', 'wrangler.jsonc', 'worker-configuration.d.ts', 'tsconfig.worker.json']
+
+# Same label Dependabot uses for GitHub Actions updates
+github_actions:
+  - changed-files:
+      - any-glob-to-any-file: '.github/**'
 
 tests:
   - changed-files:

@@ -187,7 +187,7 @@ This command builds and publishes remotely. Use `npm run preview` for a local bu
 | --- | --- |
 | [CI](.github/workflows/node.js.yml) | Pushes and PRs to `main`, plus manual dispatch; runs `npm ci`, lint, tests, and build on Node.js `24` and `26`, then uploads build artifacts. |
 | [CodeQL](.github/workflows/codeql.yml) | Scans `javascript-typescript` and `actions` on pushes and PRs to `main`, plus a weekly schedule. |
-| [Labeler](.github/workflows/labeler.yml) | Runs on `pull_request` using the path rules in [.github/labeler.yml](.github/labeler.yml). |
+| [Labeler](.github/workflows/labeler.yml) | Runs on `pull_request`. Applies the branch and path rules in [.github/labeler.yml](.github/labeler.yml), including `claude` for `claude/*` branches. When a same-repository, non-Dependabot PR is opened or reopened, it assigns the repository owner. |
 | [Dependabot](.github/dependabot.yml) | Daily update checks configured for `npm`, `github-actions`, and `docker`. |
 | Cloudflare Workers Builds | Reports `Workers Builds: vashfx-homepage` independently of GitHub Actions. |
 
