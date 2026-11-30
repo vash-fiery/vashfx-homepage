@@ -24,7 +24,7 @@ The CI matrix runs on Node 24 and Node 26. Changes must remain compatible with b
 
 Read dependency ranges from [package.json](package.json) and resolved versions from [package-lock.json](package-lock.json). These can differ, and transitive packages can resolve to multiple versions. The major versions above are a repository baseline, not a substitute for checking those files. Avoid duplicating patch-version snapshots in agent documentation or performing drive-by upgrades.
 
-`@openai/codex` and `eruda` are development dependencies. Neither is imported by the current frontend or Worker; the application has no OpenAI API integration or initialized Eruda console. Do not infer application features from development-tool dependencies.
+Do not infer application features from development-tool dependencies; confirm an import in `src/` or `worker/` first.
 
 ## Repository map
 
@@ -83,7 +83,7 @@ npm run dev
 
 Use `npm ci` for reproducible installs when `package.json` and `package-lock.json` are already synchronized. Use `npm install` only when intentionally changing dependencies or regenerating the lockfile.
 
-Do not install Wrangler, Vite, TypeScript, Oxlint, Codex, or other repository tooling globally just to work on this project.
+Do not install Wrangler, Vite, TypeScript, Oxlint, or other repository tooling globally just to work on this project.
 
 The scripts in `package.json` define the available commands:
 
