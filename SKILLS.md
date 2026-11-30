@@ -410,7 +410,7 @@ Use for Markdown, comments, README material, agent instructions, and other non-e
 - Keep documentation consistent with current repository behavior. Use `README.md` for contributor setup and behavior, `AGENTS.md` for policy, and this file for workflows.
 - Follow **Formatting and presentation**: use compact native Markdown tables for mappings, monospace values, and language-tagged code fences. Keep the full card-style defaults in `AGENTS.md` as the policy source.
 - Trace environment-variable consumers before describing settings as active. The current frontend calls `/api/` directly through `src/api.ts`; no root `.env` is tracked or required.
-- Verify development-tool imports before documenting integrations. Installed Codex and Eruda packages do not imply an OpenAI API feature or initialized browser console.
+- Verify imports before documenting integrations. An installed development dependency does not imply an application feature.
 - Prefer commands that already exist in `package.json`.
 - Do not document deployment or configuration behavior that the repository does not actually use.
 - Update adjacent documentation when a behavior change would otherwise leave instructions stale.

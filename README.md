@@ -140,10 +140,6 @@ Vite's `build.assetsDir` is `''`, so hashed JS and CSS are written to the build 
 
 Treat any future `VITE_*` values as public client configuration. Keep credentials out of them and all tracked files. Use ignored local secret files and Cloudflare secrets for private values. [.gitignore](.gitignore) ignores local `.env*` files except `.env.example`; it does not protect files that are already tracked.
 
-### Development tools
-
-`@openai/codex` and `eruda` are development dependencies. Neither is imported by the current app or Worker, and the application has no OpenAI API integration or initialized Eruda console.
-
 ## Verify changes
 
 For executable code, configuration, dependency, or generated-type changes, run:

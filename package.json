@@ -18,12 +18,10 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",
-    "@openai/codex": "^0.172.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "eruda": "^3.4.3",
     "oxlint": "^1.95.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.8",
