@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101113" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Page not found - VashFX</title>
+    <style>
+      :root {
+        --viz-card: #151619;
+        --viz-panel: #1c1d21;
+        --viz-border: #35363d;
+        --viz-text: #f5f5f7;
+        --viz-muted: #b0b0ba;
+        --viz-series-1: #ff786c;
+        --background: #101113;
+        --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: var(--viz-text);
+        background: var(--background);
+        color-scheme: dark;
+        -webkit-font-smoothing: antialiased;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 280px; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+      a { color: inherit; text-underline-offset: 4px; }
+      a:focus-visible { outline: 2px solid var(--viz-series-1); outline-offset: 5px; }
+      ::selection { background: #873b36; color: #fff; }
+      main { width: 100%; max-width: 520px; }
+      .wordmark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 20px; font-weight: 800; letter-spacing: -1px; }
+      .wordmark-accent { color: var(--viz-series-1); }
+      .card { margin-top: 28px; background: var(--viz-card); border: 1px solid var(--viz-border); border-radius: 10px; overflow: hidden; }
+      .card-heading { display: flex; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--viz-border); background: var(--viz-panel); color: var(--viz-muted); font: 9px var(--mono); letter-spacing: 1.2px; }
+      .card-heading span { color: var(--viz-series-1); }
+      .card-content { padding: 22px 18px; }
+      h1 { margin: 0 0 12px; font-size: clamp(32px, 7vw, 48px); line-height: 1.05; letter-spacing: -0.05em; font-weight: 750; }
+      h1 span { color: var(--viz-series-1); }
+      p { margin: 0; color: var(--viz-muted); font-size: 14px; line-height: 1.7; }
+      .button { display: inline-flex; align-items: center; min-height: 44px; margin-top: 22px; padding: 10px 16px; border-radius: 7px; background: var(--viz-series-1); color: #221411; text-decoration: none; font-size: 12px; font-weight: 650; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="wordmark" href="/" aria-label="VashFX home">
+        <img src="/logo-bimi.svg" width="32" height="32" alt="" />
+        <span>VASH<span class="wordmark-accent">FX</span></span>
+      </a>
+      <section class="card" aria-labelledby="title">
+        <div class="card-heading"><span>404</span>NOT FOUND</div>
+        <div class="card-content">
+          <h1 id="title">Page not<span> found.</span></h1>
+          <p>The page you’re looking for doesn’t exist or has moved.</p>
+          <a class="button" href="/">Back to the homepage</a>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

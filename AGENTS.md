@@ -35,7 +35,7 @@ Read dependency ranges from [package.json](package.json) and resolved versions f
 | `src/App.tsx` | Primary application component. |
 | `src/api.ts`, `tests/api.test.ts` | Client API request helper and regression tests. |
 | `src/App.css`, `src/index.css` | Application styling. |
-| `public/` | Static public assets copied by Vite (`favicon.svg`, `logo-bimi.svg`) and the `_headers` rules for static asset responses. No `src/assets/` directory currently exists. |
+| `public/` | Static public assets copied by Vite (`favicon.svg`, `logo-bimi.svg`, `404.html`) and the `_headers` rules for static asset responses. No `src/assets/` directory currently exists. |
 | `worker/index.ts` | Cloudflare Worker request handler. |
 | `worker/index.test.ts` | Worker unit tests using `node:test`. |
 | `wrangler.jsonc` | Source of truth for persistent Cloudflare Worker configuration. |
@@ -196,7 +196,7 @@ Current routing behavior is intentionally narrow:
 - `/api` without the trailing slash is not currently an API route.
 - `/apiary` and other lookalike paths are not API routes.
 - Non-API requests that reach the Worker return an empty `404` response.
-- Static SPA assets are served from `dist` through the Cloudflare assets binding.
+- Static assets are served from `dist` through the Cloudflare assets binding. Unmatched non-API requests get `public/404.html` with HTTP `404` from the asset layer, without invoking the Worker.
 
 The exported `handleRequest` function is the unit-test entry point and is also used by the default Worker's `fetch` handler. Unit tests call it directly; they do not exercise Cloudflare's asset-routing layer. A handler `404` for `/` does not establish that the deployed homepage returns `404`.
 
@@ -225,7 +225,7 @@ Current important settings include:
 - `nodejs_compat` enabled through `compatibility_flags`
 - Assets directory: `./dist/`
 - Assets binding: `ASSETS`
-- SPA not-found handling enabled
+- Not-found handling: `404-page` (`public/404.html`)
 - Worker-first routes: `/api/*`
 - Observability enabled
 - Source-map upload enabled
