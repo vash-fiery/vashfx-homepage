@@ -53,7 +53,7 @@ Linting and test execution do not replace TypeScript checking; `npm run build` c
 | [src/App.tsx](src/App.tsx) | VashFX landing page, project links, and optional connection check. |
 | [src/api.ts](src/api.ts), [tests/api.test.ts](tests/api.test.ts) | Client API requests, cancellation, and regression tests. |
 | [src/App.css](src/App.css), [src/index.css](src/index.css) | Application and global styles. |
-| [public/](public/) | Static public files: favicon, wordmark logo, the [404 page](public/404.html), and the [_headers](public/_headers) rules for static asset responses. |
+| [public/](public/) | Static public files: favicon, the site logo (`logo.svg`), the BIMI email logo (`logo-bimi.svg`, SVG Tiny PS), the [404 page](public/404.html) and its stylesheet, and the [_headers](public/_headers) rules for static asset responses. |
 | [worker/index.ts](worker/index.ts) | Worker entry point and exported `handleRequest` function. |
 | [worker/index.test.ts](worker/index.test.ts) | Direct-handler API and route-boundary tests. |
 | [vite.config.ts](vite.config.ts), [wrangler.jsonc](wrangler.jsonc) | Build plugins and persistent Worker configuration. |
@@ -75,11 +75,12 @@ The homepage presents VashFX branding and links to existing GitHub destinations.
 
 The request has a 10-second deadline that includes reading the response body. A stalled connection or body is canceled at the deadline, and its timer is cleared when the request settles.
 
-The [Worker handler](worker/index.ts) matches the URL pathname and currently accepts every HTTP method:
+The [Worker handler](worker/index.ts) matches the URL pathname. `/api/` paths accept only `GET` and `HEAD`:
 
 | Request path | Direct-handler response |
 | --- | --- |
 | `/api/` | HTTP `200` with the JSON response below. |
+| `/api/` paths with any other method (`POST`, `OPTIONS`, ...) | Empty HTTP `405` with `Allow: GET, HEAD`. |
 | `/api/status?source=test` and other `/api/` paths | HTTP `200` with the same JSON; query strings do not change routing. |
 | `/api`, `/apiary` | Empty HTTP `404`; these are outside the `/api/` namespace. |
 | Other paths, including `/` | Empty HTTP `404` when passed directly to the handler. |
@@ -136,7 +137,15 @@ Production serves the built JS and CSS from `https://assets.vashfx.org`, a custo
 
 Vite's `build.assetsDir` is `''`, so hashed JS and CSS are written to the build root instead of an `assets/` folder. Preview branches stay same-origin because the asset host only has the production deployment's files. Public files such as `favicon.svg` always stay root-relative.
 
-[public/_headers](public/_headers) adds `Access-Control-Allow-Origin: *` and `X-Robots-Tag: noindex` to responses from `assets.vashfx.org`. The CORS header is needed by the cross-origin `crossorigin` script and stylesheet requests. A different `ASSETS_ORIGIN` host would need its own `_headers` rule. These rules apply only to static asset responses, not to Worker responses such as `/api/`.
+[public/_headers](public/_headers) sets three groups of headers:
+
+| Rule | Headers |
+| --- | --- |
+| `/*` | `Content-Security-Policy`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`. The CSP allows scripts and styles only from `self` and `assets.vashfx.org`, plus the Cloudflare Web Analytics beacon (`static.cloudflareinsights.com` script, `cloudflareinsights.com` reports). `script-src` includes `'unsafe-inline'` because Cloudflare JavaScript Detections injects a per-request inline script that a static file cannot nonce. `style-src-attr 'unsafe-inline'` keeps Cloudflare's hidden AI Labyrinth link hidden. |
+| `/index-*` | `Cache-Control: public, max-age=31536000, immutable` for Vite's content-hashed entry files. |
+| `https://assets.vashfx.org/*` | `Access-Control-Allow-Origin: *` and `X-Robots-Tag: noindex`. |
+
+The asset-host CORS header is needed by the cross-origin `crossorigin` script and stylesheet requests. A different `ASSETS_ORIGIN` host would need its own `_headers` rule. These rules apply only to static asset responses, not to Worker responses such as `/api/`.
 
 Treat any future `VITE_*` values as public client configuration. Keep credentials out of them and all tracked files. Use ignored local secret files and Cloudflare secrets for private values. [.gitignore](.gitignore) ignores local `.env*` files except `.env.example`; it does not protect files that are already tracked.
 
