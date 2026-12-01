@@ -174,7 +174,7 @@ Use for `worker/index.ts` and other Worker request-handling logic.
 
 - Wrangler runs the Worker first for `/api/*`.
 - Paths beginning with `/api/` are handled by the Worker.
-- Matching requests return HTTP `200` and JSON `{ "name": "Cloudflare" }`; the handler currently has no method restriction.
+- Matching `GET`/`HEAD` requests return HTTP `200` and JSON `{ "name": "Cloudflare" }`; other methods return an empty `405` with `Allow: GET, HEAD`.
 - `/api` without the trailing slash is not currently an API route.
 - `/apiary` and similar lookalike paths are not API routes.
 - Non-API requests that reach the Worker return an empty `404` response.
@@ -235,7 +235,7 @@ For route work, explicitly consider cases such as:
 - malformed or unsupported input;
 - expected non-API `404` behavior.
 
-The current tests cover `/api/`, `/api/status?source=test`, `/`, `/api`, and `/apiary`, including JSON content type and response bodies. They do not cover browser interaction or the Cloudflare asset layer. For changes to not-found handling, bindings, or Worker-first routing, supplement handler tests with local dev/preview checks of the affected URLs and report which runtime was exercised.
+The current tests cover `/api/`, `/api/status?source=test`, `/`, `/api`, and `/apiary`, including JSON content type and response bodies, `HEAD`, and `405` with `Allow` for other methods on API routes. They do not cover browser interaction or the Cloudflare asset layer. For changes to not-found handling, bindings, or Worker-first routing, supplement handler tests with local dev/preview checks of the affected URLs and report which runtime was exercised.
 
 ## Cloudflare configuration
 

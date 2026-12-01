@@ -35,7 +35,7 @@ function App() {
 
       <header className="site-header">
         <a className="wordmark" href="/" aria-label="VashFX home">
-          <img src="/logo-bimi.svg" width="32" height="32" alt="" />
+          <img src="/logo.svg" width="32" height="32" alt="" />
           <span>VASH<span className="wordmark-accent">FX</span></span>
         </a>
         <nav aria-label="Main navigation">
