@@ -35,7 +35,7 @@ Do not infer application features from development-tool dependencies; confirm an
 | `src/App.tsx` | Primary application component. |
 | `src/api.ts`, `tests/api.test.ts` | Client API request helper and regression tests. |
 | `src/App.css`, `src/index.css` | Application styling. |
-| `public/` | Static public assets copied by Vite (`favicon.svg`, `logo-bimi.svg`, `404.html`) and the `_headers` rules for static asset responses. No `src/assets/` directory currently exists. |
+| `public/` | Static public assets copied by Vite (`favicon.svg`, `logo.svg` for the UI, `logo-bimi.svg` for BIMI in SVG Tiny PS, `404.html`, `404.css`) and the `_headers` rules for static asset responses (CSP and security headers, hashed-file caching, asset-host CORS). No `src/assets/` directory currently exists. |
 | `worker/index.ts` | Cloudflare Worker request handler. |
 | `worker/index.test.ts` | Worker unit tests using `node:test`. |
 | `wrangler.jsonc` | Source of truth for persistent Cloudflare Worker configuration. |
@@ -192,7 +192,7 @@ Current routing behavior is intentionally narrow:
 
 - Wrangler runs the Worker first for `/api/*`.
 - The Worker handles paths beginning with `/api/`.
-- Matching requests return HTTP `200` with JSON `{ "name": "Cloudflare" }`. The handler currently does not restrict the HTTP method.
+- Matching `GET` and `HEAD` requests return HTTP `200` with JSON `{ "name": "Cloudflare" }`. Other methods return an empty `405` with `Allow: GET, HEAD`.
 - `/api` without the trailing slash is not currently an API route.
 - `/apiary` and other lookalike paths are not API routes.
 - Non-API requests that reach the Worker return an empty `404` response.
