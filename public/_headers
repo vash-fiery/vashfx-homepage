@@ -1,3 +1,24 @@
+# Rules apply to static asset responses only, not Worker responses (/api/*).
+
+# Security headers for every static response.
+# script-src allows 'unsafe-inline' only because Cloudflare JavaScript
+# Detections injects a per-request inline script that a static file cannot
+# nonce. Origins stay restricted to this site and the asset host.
+# style-src-attr allows inline style attributes for Cloudflare's hidden
+# AI Labyrinth link; <style> blocks and external styles stay restricted.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://assets.vashfx.org; style-src 'self' https://assets.vashfx.org; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# Vite's hashed entry files (index-<hash>.js/.css) never change content, so
+# browsers can cache them for a year without revalidating.
+/index-*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
 # Production pages load built JS/CSS cross-origin from https://assets.vashfx.org
 # with `crossorigin`, so the asset host needs CORS. These are public,
 # credential-free files. The asset host serves the same files as the homepage,
