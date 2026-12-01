@@ -101,7 +101,7 @@ The [Worker handler](worker/index.ts) matches the URL pathname. `/api/` paths ac
 | --- | --- |
 | Worker name | `vashfx-homepage`. |
 | Entry point | `worker/index.ts`. |
-| Compatibility date | `2026-09-09`. |
+| Compatibility date | `2026-11-28`. |
 | Compatibility flag | `nodejs_compat`. |
 | Assets | `./dist`, exposed through `ASSETS`. |
 | Asset not-found handling | `404-page`, served from `public/404.html`. |
