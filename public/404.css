@@ -8,7 +8,7 @@
   --background: #101113;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: var(--viz-text);
   background: var(--background);
   color-scheme: dark;
