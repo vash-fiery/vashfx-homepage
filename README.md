@@ -141,7 +141,7 @@ Vite's `build.assetsDir` is `''`, so hashed JS and CSS are written to the build 
 
 | Rule | Headers |
 | --- | --- |
-| `/*` | `Content-Security-Policy`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`. The CSP allows scripts and styles only from `self` and `assets.vashfx.org`. `script-src` includes `'unsafe-inline'` because Cloudflare JavaScript Detections injects a per-request inline script that a static file cannot nonce. `style-src-attr 'unsafe-inline'` keeps Cloudflare's hidden AI Labyrinth link hidden. |
+| `/*` | `Content-Security-Policy`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`. The CSP allows scripts and styles only from `self` and `assets.vashfx.org`, plus the Cloudflare Web Analytics beacon (`static.cloudflareinsights.com` script, `cloudflareinsights.com` reports). `script-src` includes `'unsafe-inline'` because Cloudflare JavaScript Detections injects a per-request inline script that a static file cannot nonce. `style-src-attr 'unsafe-inline'` keeps Cloudflare's hidden AI Labyrinth link hidden. |
 | `/index-*` | `Cache-Control: public, max-age=31536000, immutable` for Vite's content-hashed entry files. |
 | `https://assets.vashfx.org/*` | `Access-Control-Allow-Origin: *` and `X-Robots-Tag: noindex`. |
 
