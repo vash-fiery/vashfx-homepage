@@ -46,21 +46,46 @@ function App() {
 
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
-          <p className="eyebrow"><span aria-hidden="true">//</span> CUSTOM USERSCRIPTS &amp; BROWSER TOOLS</p>
-          <h1 id="hero-title">Your browser.<br /><span>Your rules.</span></h1>
-          <p className="hero-description">
-            Welcome to VashFX, the home of Vash Fiery’s browser projects.
-            Explore the code and follow what’s next on GitHub.
-          </p>
-          <div className="hero-actions">
-            <a className="button button-primary" href={githubUrl}>
-              Explore GitHub <span aria-hidden="true">↗</span>
-            </a>
-            <a className="button button-secondary" href={repositoryUrl}>
-              View homepage source <span aria-hidden="true">↗</span>
-            </a>
+          <div className="hero-copy">
+            <p className="eyebrow hero-badge">
+              <span className="badge-dot" aria-hidden="true"></span>
+              Custom userscripts &amp; browser tools
+            </p>
+            <h1 id="hero-title">Your browser.<br /><span>Your rules.</span></h1>
+            <p className="hero-description">
+              Welcome to VashFX, the home of Vash Fiery’s browser projects.
+              Explore the code and follow what’s next on GitHub.
+            </p>
+            <div className="hero-actions">
+              <a className="button button-primary" href={githubUrl}>
+                Explore GitHub <span aria-hidden="true">↗</span>
+              </a>
+              <a className="button button-secondary" href={repositoryUrl}>
+                View homepage source <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <p className="hero-note">Built by Vash Fiery. Made for the web.</p>
           </div>
-          <p className="hero-note">Built by Vash Fiery. Made for the web.</p>
+
+          <div className="hero-visual" aria-hidden="true">
+            <div className="code-window">
+              <div className="code-window-bar">
+                <span className="code-window-dots"><i></i><i></i><i></i></span>
+                <span>vashfx.user.js</span>
+              </div>
+              <pre><code>
+<span className="tok-comment">{'// ==UserScript=='}</span>{'\n'}
+<span className="tok-comment">{'// @name      VashFX'}</span>{'\n'}
+<span className="tok-comment">{'// @match     *://*/*'}</span>{'\n'}
+<span className="tok-comment">{'// ==/UserScript=='}</span>{'\n\n'}
+<span className="tok-key">const</span>{' rules = {\n'}
+{'  theme: '}<span className="tok-str">'dark'</span>{',\n'}
+{'  clutter: '}<span className="tok-key">false</span>{',\n'}
+{'}\n\n'}
+<span className="tok-fn">applyRules</span>{'(rules)'}
+              </code></pre>
+            </div>
+          </div>
         </section>
 
         <section className="explore" id="explore" aria-labelledby="explore-title">
