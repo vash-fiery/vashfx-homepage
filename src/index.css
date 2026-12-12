@@ -4,19 +4,24 @@
   --viz-border: #2c2d34;
   --viz-text: #f5f5f7;
   --viz-muted: #a9a9b4;
-  --viz-series-1: #ff786c;
+  --viz-series-1: #ff4d4d;
+  --accent-rgb: 255 77 77;
+  --accent-hover: #ff6b6b;
+  --accent-ink: #1a0606;
   --viz-series-2: #b9d889;
   --background: #0c0d0f;
-  --accent-glow: rgba(255, 120, 108, 0.16);
+  --accent-glow: rgb(var(--accent-rgb) / 0.16);
   --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
   --sans: 'Inter var', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --radius: 14px;
+  --radius: 16px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   font-family: var(--sans);
   color: var(--viz-text);
   background: var(--background);
   color-scheme: dark;
+  font-size: 15px;
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -33,7 +38,7 @@ body {
   min-height: 100vh;
   background:
     radial-gradient(900px 520px at 85% -10%, var(--accent-glow), transparent 65%),
-    radial-gradient(700px 480px at -10% 10%, rgba(185, 216, 137, 0.07), transparent 60%),
+    radial-gradient(700px 480px at -10% 10%, rgb(255 45 85 / 0.06), transparent 60%),
     var(--background);
   background-attachment: fixed;
 }
@@ -64,7 +69,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
   border-radius: 6px;
 }
 
-::selection { background: #873b36; color: #fff; }
+::selection { background: #8f1d1d; color: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
