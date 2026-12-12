@@ -25,7 +25,7 @@
     "oxlint": "^1.97.0",
     "typescript": "~6.0.2",
     "vite": "^8.4.2",
-    "workerd": "^1.20261203.1",
+    "workerd": "^1.20261207.1",
     "wrangler": "^4.171.1"
   },
   "allowScripts": {
