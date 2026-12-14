@@ -15,7 +15,7 @@ The repository currently uses:
 - React 19 + React DOM 19
 - TypeScript 6
 - Vite 8 with `@vitejs/plugin-react` 6
-- Cloudflare Workers with `@cloudflare/vite-plugin`, Wrangler 4, and workerd
+- Cloudflare Workers with `@cloudflare/vite-plugin` 2, the Cloudflare CLI (`cf`) 1, and workerd
 - Oxlint with React, TypeScript, and Oxc plugins
 - Node.js built-in test runner
 - npm with a committed `package-lock.json`
@@ -38,8 +38,8 @@ Do not infer application features from development-tool dependencies; confirm an
 | `public/` | Static public assets copied by Vite (`favicon.svg`, `logo.svg` for the UI, `logo-bimi.svg` for BIMI in SVG Tiny PS, `404.html`, `404.css`) and the `_headers` rules for static asset responses (CSP and security headers, hashed-file caching, asset-host CORS). No `src/assets/` directory currently exists. |
 | `worker/index.ts` | Cloudflare Worker request handler. |
 | `worker/index.test.ts` | Worker unit tests using `node:test`. |
-| `wrangler.jsonc` | Source of truth for persistent Cloudflare Worker configuration. |
-| `worker-configuration.d.ts` | Committed generated Worker/runtime and binding types. |
+| `cloudflare.config.ts` | Source of truth for persistent Cloudflare Worker configuration, read by `cf` and the Cloudflare Vite plugin. |
+| `.cloudflare/` | Ignored generated output: Build Output v1 in `output/v1/` and Worker/runtime and binding types in `types/`. |
 | `vite.config.ts` | Vite and Cloudflare plugin configuration, including the production asset-host URL rewrite (`https://assets.vashfx.org`). |
 | `package.json`, `package-lock.json` | npm scripts, dependency ranges, and resolved dependency state. |
 | `tsconfig.json` | Project references for app, Node tooling, and Worker TypeScript configurations. |
@@ -57,7 +57,7 @@ Do not infer application features from development-tool dependencies; confirm an
 3. Keep patches focused. Do not reformat, rename, reorganize, or upgrade unrelated code or dependencies.
 4. Prefer existing project patterns, Web Platform APIs, and current dependencies over introducing new libraries.
 5. Do not overwrite user changes or revert unrelated work.
-6. Do not commit generated build output such as `dist/` or local Wrangler state.
+6. Do not commit generated build output such as `.cloudflare/` or `dist/`, or local Wrangler state.
 7. Do not deploy, publish, rotate secrets, change DNS/routes, or mutate remote Cloudflare resources unless the user explicitly requests that action.
 8. When a command fails, report the failure and root cause. Never hide failures by weakening lint, tests, TypeScript, CI, or security checks.
 9. Inspect the final diff before completion and remove accidental or unrelated changes.
@@ -67,7 +67,7 @@ Do not infer application features from development-tool dependencies; confirm an
 - Inspect the working tree, current branch, applicable instructions, and relevant open PRs before editing. Preserve existing user changes and use a separate checkout when necessary.
 - Start routine changes from the current target branch, normally `main`, and use a topic branch and pull request. Check for an existing relevant PR before creating another one.
 - A push or merge to `main` triggers CI, including for Markdown-only changes. The deployment job is currently commented out in `.github/workflows/node.js.yml`; check the live workflow before any push or merge because it may be re-enabled later.
-- The connected Cloudflare integration reports `Workers Builds: vashfx-homepage` independently of GitHub Actions. When checked on 2026-10-25, its `main` trigger runs `npm run build` followed by `npm run deploy`; other branches upload versions with `npx wrangler versions upload`. Recheck these remote settings before publishing. Report observed build, preview, and version results separately from verified production deployment; a successful build alone does not establish what is live.
+- The connected Cloudflare integration reports `Workers Builds: vashfx-homepage` independently of GitHub Actions. When checked on 2026-12-14, its `main` trigger runs `npm run build` followed by `npx cf deploy --prebuilt`; other branches upload preview versions with `npx cf workers versions create --prebuilt`. Wrangler refuses to deploy `cf` Build Output, so these commands must stay on `cf`. Recheck these remote settings before publishing. Report observed build, preview, and version results separately from verified production deployment; a successful build alone does not establish what is live.
 - Use a topic branch and PR for routine code or documentation updates. Do not run `npm run deploy` or re-enable the CI deployment job without an explicit deployment request.
 - Stage only intended files. Do not force-push, rewrite unrelated history, or overwrite concurrent changes to deliver an update.
 - Verify the published branch or PR diff and report its link. Distinguish local validation results from GitHub checks that are still pending or failed.
@@ -83,7 +83,7 @@ npm run dev
 
 Use `npm ci` for reproducible installs when `package.json` and `package-lock.json` are already synchronized. Use `npm install` only when intentionally changing dependencies or regenerating the lockfile.
 
-Do not install Wrangler, Vite, TypeScript, Oxlint, or other repository tooling globally just to work on this project.
+Do not install `cf`, Vite, TypeScript, Oxlint, or other repository tooling globally just to work on this project.
 
 The scripts in `package.json` define the available commands:
 
@@ -92,10 +92,10 @@ The scripts in `package.json` define the available commands:
 | `npm run dev` | Start Vite with the React and Cloudflare plugins. |
 | `npm run lint` | Run Oxlint using `.oxlintrc.json`; this is not a TypeScript build check. |
 | `npm test` | Run `node --test --experimental-strip-types tests/api.test.ts worker/index.test.ts`. |
-| `npm run build` | Run `tsc -b && vite build`; check referenced TypeScript projects before bundling. |
+| `npm run build` | Run `cf workers types && tsc -b && vite build`; generate Worker types, check referenced TypeScript projects, then bundle into `.cloudflare/output/v1/`. |
 | `npm run preview` | Build first, then run `vite preview` locally. |
-| `npm run cf-typegen` | Run `wrangler types`. |
-| `npm run deploy` | Build first, then run `wrangler deploy`; requires an explicit deployment request. |
+| `npm run cf-typegen` | Run `cf workers types`. |
+| `npm run deploy` | Build first, then run `cf deploy --prebuilt`; requires an explicit deployment request. |
 
 ### Dependency install scripts
 
@@ -131,9 +131,9 @@ Run:
 npm run cf-typegen
 ```
 
-whenever `wrangler.jsonc`, Worker bindings, compatibility flags, compatibility date, or Cloudflare runtime typing assumptions change, including relevant Wrangler/workerd upgrades. Compare the generated header with the resolved toolchain; unchanged configuration does not guarantee that generated runtime types remain current.
+whenever `cloudflare.config.ts`, Worker bindings, compatibility flags, compatibility date, or Cloudflare runtime typing assumptions change, including relevant `cf`/workerd upgrades. `npm run build` also runs `cf workers types` before `tsc -b`, so the build always type-checks against fresh types.
 
-Generate types before the final lint/test/build pass so validation covers the resulting file. Review `worker-configuration.d.ts`, including its generation header and `Env`/`ASSETS` declarations. Commit it only when the generated types legitimately changed. Do not hand-edit generated sections to conceal a configuration/type mismatch.
+The output, `.cloudflare/types/index.d.ts`, is ignored and not committed. It infers `Env` from `cloudflare.config.ts`; review its runtime header and the resulting `Env`/`ASSETS` types when bindings or the runtime change. `tsconfig.worker.json` includes it with `module: "preserve"` so the extensionless `cloudflare.config` import resolves; under `nodenext` the import fails silently and `Env` widens to an index signature. Do not hand-edit generated sections or weaken that resolution to conceal a configuration/type mismatch.
 
 ## Documentation maintenance
 
@@ -190,13 +190,13 @@ The Worker entry point is `worker/index.ts`.
 
 Current routing behavior is intentionally narrow:
 
-- Wrangler runs the Worker first for `/api/*`.
+- `cloudflare.config.ts` runs the Worker first for `/api/*`.
 - The Worker handles paths beginning with `/api/`.
 - Matching `GET` and `HEAD` requests return HTTP `200` with JSON `{ "name": "Cloudflare" }`. Other methods return an empty `405` with `Allow: GET, HEAD`.
 - `/api` without the trailing slash is not currently an API route.
 - `/apiary` and other lookalike paths are not API routes.
 - Non-API requests that reach the Worker return an empty `404` response.
-- Static assets are served from `dist` through the Cloudflare assets binding. Unmatched non-API requests get `public/404.html` with HTTP `404` from the asset layer, without invoking the Worker.
+- Static assets are served from the Vite client build output through the Cloudflare assets binding. Unmatched non-API requests get `public/404.html` with HTTP `404` from the asset layer, without invoking the Worker.
 
 The exported `handleRequest` function is the unit-test entry point and is also used by the default Worker's `fetch` handler. Unit tests call it directly; they do not exercise Cloudflare's asset-routing layer. A handler `404` for `/` does not establish that the deployed homepage returns `404`.
 
@@ -213,33 +213,33 @@ When changing Worker behavior:
 9. Return intentional status codes and content types.
 10. Do not leak stack traces, credentials, internal IDs, environment values, or configuration details in responses.
 
-## Cloudflare and Wrangler rules
+## Cloudflare configuration rules
 
-`wrangler.jsonc` is the source of truth for persistent Worker configuration.
+`cloudflare.config.ts` is the source of truth for persistent Worker configuration. The project uses the `cf` CLI; do not add a Wrangler configuration file or translate Wrangler commands from memory. Use `cf cli search` and `--help` to find `cf` equivalents.
 
 Current important settings include:
 
 - Worker name: `vashfx-homepage`
 - Worker entry point: `worker/index.ts`
 - Compatibility date: `2026-11-28`
-- `nodejs_compat` enabled through `compatibility_flags`
-- Assets directory: `./dist/`
-- Assets binding: `ASSETS`
+- `nodejs_compat` enabled through `compatibilityFlags`
+- Assets: Vite client build output (`.cloudflare/output/v1/workers/default/assets/`)
+- Assets binding: `ASSETS` (`bindings.assets()`)
 - Not-found handling: `404-page` (`public/404.html`)
 - Worker-first routes: `/api/*`
-- Observability enabled
-- Source-map upload enabled
+- Observability enabled, with logs and traces persisted
+- Source maps emitted by the Vite Worker build and uploaded by `cf deploy`
 
 When editing Cloudflare configuration:
 
 - Make the smallest required change and preserve useful comments unless they are obsolete.
-- Keep `compatibility_date` changes intentional. Do not bump it as drive-by maintenance because runtime behavior can change with compatibility dates.
+- Keep `compatibilityDate` changes intentional. Do not bump it as drive-by maintenance because runtime behavior can change with compatibility dates.
 - Re-run `npm run cf-typegen` after binding or runtime configuration changes.
-- Prefer committed configuration in `wrangler.jsonc` over ad hoc CLI flags for persistent project behavior.
-- Never store secret values in `wrangler.jsonc`, source files, tests, committed `.env` files, or committed `.dev.vars` files.
+- Prefer committed configuration in `cloudflare.config.ts` over ad hoc CLI flags for persistent project behavior.
+- Never store secret values in `cloudflare.config.ts`, source files, tests, committed `.env` files, or committed `.dev.vars` files.
 - Local secrets belong in ignored `.dev.vars` or `.env` files. Keep committed example files value-free.
 - For deployed secrets, use Cloudflare secret mechanisms when explicitly requested.
-- Do not run `npm run deploy` or `wrangler deploy` unless deployment is explicitly part of the task.
+- Do not run `npm run deploy`, `cf deploy`, or `cf workers versions create` unless deployment is explicitly part of the task. `cf deploy --dry-run` uploads nothing and is safe for validation.
 - The GitHub Actions deployment job is commented out, but the separate Workers Builds integration remains active. Check the integration's target and build/deploy settings for deployment work; do not infer deployment behavior solely from workflow YAML.
 - Do not change Worker routes, custom domains, account identifiers, production bindings, or remote resources without explicit approval.
 
@@ -299,16 +299,17 @@ The repository ignores local artifacts including:
 - `node_modules/`
 - `dist/`
 - `dist-ssr/`
+- `.cloudflare/`
 - `.wrangler/`
 - `.dev.vars*` except `.dev.vars.example`
 - untracked `.env*` files except `.env.example`
 - common logs and editor-local files
 
-Do not force-add ignored secret, build, Wrangler, or editor-local files.
+Do not force-add ignored secret, build, generated `.cloudflare/`, Wrangler, or editor-local files.
 
 No root `.env` is tracked. Keep any future tracked configuration free of secrets and local-only values; `.gitignore` does not protect files that are already tracked.
 
-`worker-configuration.d.ts` is committed generated output. Regenerate it with `npm run cf-typegen` when required instead of editing generated runtime types manually.
+Worker types are generated into `.cloudflare/types/` by `npm run cf-typegen` and `npm run build`; they are not committed. Regenerate them instead of editing generated runtime types manually.
 
 ## GitHub Actions
 

@@ -6,7 +6,7 @@ A React and TypeScript homepage built with Vite and backed by a Cloudflare Worke
 | --- | --- |
 | Frontend | `React` and `TypeScript`. |
 | Build and local development | `Vite` with the React and Cloudflare plugins. |
-| API and deployment | `Cloudflare Workers` and `Wrangler`. |
+| API and deployment | `Cloudflare Workers` and the Cloudflare CLI (`cf`). |
 | Validation | `Oxlint`, `node:test`, and TypeScript build checks. |
 | Runtime and packages | Node.js `24` or `26`, `npm`, and a committed lockfile. |
 
@@ -38,10 +38,10 @@ Use the repository-local toolchain through the scripts in [package.json](package
 | `npm run dev` | Start Vite with the React and Cloudflare plugins. |
 | `npm run lint` | Run Oxlint with [.oxlintrc.json](.oxlintrc.json). |
 | `npm test` | Run client API and Worker handler tests with Node's test runner and TypeScript stripping. |
-| `npm run build` | Run `tsc -b` for the referenced TypeScript projects, then build with Vite into `dist/`. |
+| `npm run build` | Generate Worker types with `cf workers types`, run `tsc -b` for the referenced TypeScript projects, then build with Vite into `.cloudflare/output/v1/`. |
 | `npm run preview` | Build, then serve a local preview with Vite. |
-| `npm run cf-typegen` | Run `wrangler types` to regenerate Worker runtime and environment declarations. |
-| `npm run deploy` | Build, then publish the Worker and assets with Wrangler. Requires Cloudflare access. |
+| `npm run cf-typegen` | Run `cf workers types` to regenerate Worker runtime and environment declarations in `.cloudflare/types/`. |
+| `npm run deploy` | Build, then publish the prebuilt Worker and assets with `cf deploy --prebuilt`. Requires Cloudflare access. |
 
 Linting and test execution do not replace TypeScript checking; `npm run build` checks the app, Node tooling, and Worker projects referenced by [tsconfig.json](tsconfig.json).
 
@@ -56,8 +56,8 @@ Linting and test execution do not replace TypeScript checking; `npm run build` c
 | [public/](public/) | Static public files: favicon, the site logo (`logo.svg`), the BIMI email logo (`logo-bimi.svg`, SVG Tiny PS), the [404 page](public/404.html) and its stylesheet, and the [_headers](public/_headers) rules for static asset responses. |
 | [worker/index.ts](worker/index.ts) | Worker entry point and exported `handleRequest` function. |
 | [worker/index.test.ts](worker/index.test.ts) | Direct-handler API and route-boundary tests. |
-| [vite.config.ts](vite.config.ts), [wrangler.jsonc](wrangler.jsonc) | Build plugins and persistent Worker configuration. |
-| [worker-configuration.d.ts](worker-configuration.d.ts) | Committed, generated runtime and binding types. |
+| [vite.config.ts](vite.config.ts), [cloudflare.config.ts](cloudflare.config.ts) | Build plugins and persistent Worker configuration. |
+| `.cloudflare/` | Ignored, generated build output (`output/v1/`) and runtime and binding types (`types/`). |
 | [.github/workflows/](.github/workflows/) | CI, CodeQL scanning, and PR labeling. |
 | [.github/dependabot.yml](.github/dependabot.yml) | Dependency update configuration. |
 | [AGENTS.md](AGENTS.md), [SKILLS.md](SKILLS.md) | Repository policy, formatting defaults, and task workflows. |
@@ -91,11 +91,11 @@ The [Worker handler](worker/index.ts) matches the URL pathname. `/api/` paths ac
 }
 ```
 
-[wrangler.jsonc](wrangler.jsonc) runs the Worker first for `/api/*` and configures static assets with the `ASSETS` binding and `404-page` not-found handling. Requests that match no asset and are not under `/api/` get [public/404.html](public/404.html) with HTTP `404`; they do not reach the Worker. This includes `/api` and `/apiary`. Asset routing is separate from the handler: a direct-handler `404` for `/` does not mean the deployed homepage returns `404`.
+[cloudflare.config.ts](cloudflare.config.ts) runs the Worker first for `/api/*` and configures static assets with the `ASSETS` binding and `404-page` not-found handling. Requests that match no asset and are not under `/api/` get [public/404.html](public/404.html) with HTTP `404`; they do not reach the Worker. This includes `/api` and `/apiary`. Asset routing is separate from the handler: a direct-handler `404` for `/` does not mean the deployed homepage returns `404`.
 
 ## Configuration and generated types
 
-[wrangler.jsonc](wrangler.jsonc) is the source of truth for persistent Worker configuration:
+[cloudflare.config.ts](cloudflare.config.ts) is the source of truth for persistent Worker configuration. The `cf` CLI and the Cloudflare Vite plugin both read it:
 
 | Setting | Configured value |
 | --- | --- |
@@ -103,21 +103,19 @@ The [Worker handler](worker/index.ts) matches the URL pathname. `/api/` paths ac
 | Entry point | `worker/index.ts`. |
 | Compatibility date | `2026-11-28`. |
 | Compatibility flag | `nodejs_compat`. |
-| Assets | `./dist`, exposed through `ASSETS`. |
+| Assets | Vite client build output, exposed through `ASSETS`. |
 | Asset not-found handling | `404-page`, served from `public/404.html`. |
 | Worker-first routes | `/api/*`. |
-| Observability | `enabled: true`. |
-| Source maps | `upload_source_maps: true`. |
+| Observability | `enabled: true`, with logs and traces persisted. |
+| Source maps | Emitted by the Vite Worker build and uploaded by `cf deploy`. |
 
-Regenerate types after changing bindings, compatibility settings, or runtime typing assumptions, including relevant Wrangler/workerd upgrades:
+`npm run build` regenerates the Worker types before type-checking. To regenerate them on their own after changing bindings, compatibility settings, or runtime typing assumptions:
 
 ```sh
 npm run cf-typegen
 ```
 
-Review [worker-configuration.d.ts](worker-configuration.d.ts), especially its generation header and `Env`/`ASSETS` declarations. Generate types before the final lint, test, and build checks, and commit the file when its generated content changes. Do not hand-edit generated runtime declarations.
-
-Compare the header with the resolved top-level Wrangler/workerd toolchain; the Vite plugin can use its own nested runtime versions. See the dated [maintenance comparison](SKILLS.md#maintenance-drift-to-verify) before runtime or dependency maintenance.
+The generated `.cloudflare/types/index.d.ts` is ignored, not committed. It infers `Env` from `cloudflare.config.ts` and records the workerd version and compatibility settings in its runtime header. [tsconfig.worker.json](tsconfig.worker.json) includes it and uses `module: "preserve"` so its extensionless import of `cloudflare.config` resolves; otherwise `Env` silently widens to an index signature. Do not hand-edit generated declarations. See the dated [maintenance comparison](SKILLS.md#maintenance-drift-to-verify) before runtime or dependency maintenance.
 
 ### Environment settings
 
@@ -180,7 +178,7 @@ Lint, tests, build, and type generation may be skipped when executable inputs ar
 
 ## Deployment and CI
 
-Before deploying, configure Wrangler authentication and confirm the target Cloudflare account and [Worker configuration](wrangler.jsonc). Complete the validation above, then run:
+Before deploying, sign in with `cf auth login` (or set `CLOUDFLARE_API_TOKEN`) and confirm the target Cloudflare account and [Worker configuration](cloudflare.config.ts). Complete the validation above, then run:
 
 ```sh
 npm run deploy
@@ -190,7 +188,7 @@ This command builds and publishes remotely. Use `npm run preview` for a local bu
 
 | Automation | Current behavior |
 | --- | --- |
-| [CI](.github/workflows/node.js.yml) | Pushes and PRs to `main`, plus manual dispatch; runs `npm ci`, lint, tests, and build on Node.js `24` and `26`, then uploads build artifacts. |
+| [CI](.github/workflows/node.js.yml) | Pushes and PRs to `main`, plus manual dispatch; runs `npm ci`, lint, tests, and build on Node.js `24` and `26`, then uploads `.cloudflare/output` as build artifacts. |
 | [CodeQL](.github/workflows/codeql.yml) | Scans `javascript-typescript` and `actions` on pushes and PRs to `main`, plus a weekly schedule. |
 | [Labeler](.github/workflows/labeler.yml) | Runs on `pull_request`. Applies the branch and path rules in [.github/labeler.yml](.github/labeler.yml), including `claude` for `claude/*` branches. When a same-repository, non-Dependabot PR is opened or reopened, it assigns the repository owner. |
 | [Dependabot](.github/dependabot.yml) | Daily update checks configured for `npm`, `github-actions`, and `docker`. |
@@ -200,12 +198,12 @@ Markdown-only changes also trigger CI. The Cloudflare deployment job in the Acti
 
 For Workers Builds, review the reported build/version details, any supplied preview URL, and the integration's branch/build/deploy settings. A successful check alone does not establish which version is live in production, and the commented Actions job does not control this separate integration.
 
-The connected configuration inspected on 2026-10-25 runs `npm run build` followed by `npm run deploy` for `main`. Other branches run `npm run build` followed by `npx wrangler versions upload`. Recheck these remote settings before publishing or merging changes.
+The connected configuration inspected on 2026-12-14 runs `npm run build` followed by `npx cf deploy --prebuilt` for `main`. Other branches run `npm run build` followed by `npx cf workers versions create --prebuilt`, which uploads a preview version without moving traffic. Recheck these remote settings before publishing or merging changes.
 
 Docker dependency updates are configured, but no `Dockerfile` is currently tracked.
 
 ## Contributing
 
-Read [AGENTS.md](AGENTS.md) for repository policy and [SKILLS.md](SKILLS.md) for task-specific workflows. Use a topic branch and pull request, keep changes focused, and include the validation performed. Keep build output, local Wrangler state, and secrets out of commits. Deployment is a separate action that must be explicitly requested.
+Read [AGENTS.md](AGENTS.md) for repository policy and [SKILLS.md](SKILLS.md) for task-specific workflows. Use a topic branch and pull request, keep changes focused, and include the validation performed. Keep build output, the generated `.cloudflare/` directory, and secrets out of commits. Deployment is a separate action that must be explicitly requested.
 
 Follow the [formatting policy](AGENTS.md#preferred-formatting) and [presentation workflow](SKILLS.md#formatting-and-presentation): compact native Markdown tables, monospace commands and values, and language-tagged code blocks. Rich-output card styling is defined in the policy; GitHub supplies the README's rendered theme and spacing.
