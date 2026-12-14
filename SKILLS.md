@@ -20,7 +20,7 @@ Typical routing:
 | --- | --- |
 | React component or UI | [Frontend React](#frontend-react) → [Styling and accessibility](#styling-and-accessibility) → [Validation](#validation). |
 | Worker/API | [Cloudflare Worker/API](#cloudflare-workerapi) → [Worker testing](#worker-testing) → [Validation](#validation). |
-| Wrangler or bindings | [Cloudflare configuration](#cloudflare-configuration) → [Cloudflare type generation](#cloudflare-type-generation) → [Validation](#validation). |
+| Cloudflare config or bindings | [Cloudflare configuration](#cloudflare-configuration) → [Cloudflare type generation](#cloudflare-type-generation) → [Validation](#validation). |
 | Dependencies | [Dependency maintenance](#dependency-maintenance) → [Supply-chain review](#supply-chain-review) → [Validation](#validation). |
 | GitHub Actions | [CI/workflow maintenance](#ciworkflow-maintenance) → [Security review](#security-review) → [Validation](#validation). |
 | Bug fixing | [Repository reconnaissance](#repository-reconnaissance) → [Debugging](#debugging) → relevant implementation workflow → [Regression testing](#regression-testing) → [Validation](#validation). |
@@ -46,8 +46,8 @@ Start with the files closest to the requested change. Common anchors include:
 - `worker/index.test.ts`
 - `vite.config.ts`
 - `tsconfig.json` and its referenced configurations
-- `wrangler.jsonc`
-- `worker-configuration.d.ts`
+- `cloudflare.config.ts`
+- `.cloudflare/types/index.d.ts` (generated, ignored)
 - `.oxlintrc.json`
 - `.github/workflows/`
 - `.github/dependabot.yml`
@@ -66,13 +66,13 @@ Start with the files closest to the requested change. Common anchors include:
 
 ### Maintenance drift to verify
 
-Comparison checked on 2026-11-14 against `wrangler.jsonc`, `worker-configuration.d.ts`, `package.json`, and `package-lock.json`:
+Comparison checked on 2026-12-14 against `cloudflare.config.ts`, the generated `.cloudflare/types/index.d.ts`, `package.json`, and `package-lock.json`:
 
-- The regenerated header records compatibility date `2026-09-09` and workerd `1.20261110.1`, matching the configuration and locked top-level runtime. The top-level Wrangler version is `4.160.0`. The generated environment contains only `ASSETS`.
-- `@cloudflare/vite-plugin` `1.68.0` resolves its own Wrangler `4.157.0` and workerd `1.20261103.1`. Another workerd `1.20261103.1` is nested under top-level Miniflare. Do not assume the dev-server runtime and top-level Wrangler use the same version.
-- `allowScripts` lists `esbuild@0.28.2`, matching the resolved esbuild. The lockfile marks esbuild, direct and nested workerd packages, and `fsevents` with `hasInstallScript`. npm 10.9 contains no `allowScripts` support, so the field alone does not block install scripts there; verify enforcement with the npm version bundled with each CI Node release.
+- The generated runtime header records workerd `1.20261208.1`, compatibility date `2026-11-28`, and `nodejs_compat`, matching the configuration and the locked runtime. The inferred environment contains only `ASSETS`.
+- `cf` `1.1.0` and `@cloudflare/vite-plugin` `2.0.3` share one locked workerd `1.20261208.1` and Miniflare `5.20261208.1`; no nested runtime copies remain. Wrangler is no longer a dependency.
+- `allowScripts` lists `esbuild@0.28.2`, matching the esbuild resolved through Vite. The lockfile marks only esbuild, workerd, and `fsevents` with `hasInstallScript`. npm 10.9 contains no `allowScripts` support, so the field alone does not block install scripts there; verify enforcement with the npm version bundled with each CI Node release.
 
-Recheck `wrangler.jsonc`, `worker-configuration.d.ts`, `package.json`, and `package-lock.json` before a runtime or dependency task. Regenerate types or review install-script entries within that task's scope, then update this note when resolved. Do not silently regenerate types or broaden script permissions during a documentation-only update.
+Recheck `cloudflare.config.ts`, the generated types, `package.json`, and `package-lock.json` before a runtime or dependency task. Regenerate types or review install-script entries within that task's scope, then update this note when resolved. Do not silently regenerate types or broaden script permissions during a documentation-only update.
 
 ## GitHub delivery
 
@@ -172,13 +172,13 @@ Use for `worker/index.ts` and other Worker request-handling logic.
 
 ### Current routing contract
 
-- Wrangler runs the Worker first for `/api/*`.
+- `cloudflare.config.ts` runs the Worker first for `/api/*`.
 - Paths beginning with `/api/` are handled by the Worker.
 - Matching `GET`/`HEAD` requests return HTTP `200` and JSON `{ "name": "Cloudflare" }`; other methods return an empty `405` with `Allow: GET, HEAD`.
 - `/api` without the trailing slash is not currently an API route.
 - `/apiary` and similar lookalike paths are not API routes.
 - Non-API requests that reach the Worker return an empty `404` response.
-- Static assets are served from `dist` by the Cloudflare assets binding. Unmatched non-API requests get `public/404.html` with HTTP `404` from the asset layer.
+- Static assets are served from the Vite client build output by the Cloudflare assets binding. Unmatched non-API requests get `public/404.html` with HTTP `404` from the asset layer.
 
 `handleRequest` is exported for tests and is used by the default `fetch` handler. Keep this test seam unless the task deliberately changes the public module interface. Distinguish direct-handler responses from Cloudflare asset routing and its `404-page` handling.
 
@@ -239,18 +239,20 @@ The current tests cover `/api/`, `/api/status?source=test`, `/`, `/api`, and `/a
 
 ## Cloudflare configuration
 
-Use for `wrangler.jsonc`, runtime compatibility settings, assets configuration, bindings, observability, source maps, or Worker routing configuration.
+Use for `cloudflare.config.ts`, runtime compatibility settings, assets configuration, bindings, observability, source maps, or Worker routing configuration.
 
 ### Sources of truth
 
-Read [wrangler.jsonc](wrangler.jsonc) for the Worker name, entry point, compatibility date and flags, assets, observability, and source-map configuration. The important settings and policy are summarized in [AGENTS.md](AGENTS.md#cloudflare-and-wrangler-rules). Read generated bindings from `worker-configuration.d.ts` and compare its header with the current configuration.
+Read [cloudflare.config.ts](cloudflare.config.ts) for the Worker name, entry point, compatibility date and flags, assets, bindings, and observability. Source maps come from the Vite Worker build in [vite.config.ts](vite.config.ts). The important settings and policy are summarized in [AGENTS.md](AGENTS.md#cloudflare-configuration-rules). Read generated bindings from `.cloudflare/types/index.d.ts` after `npm run cf-typegen` and compare its runtime header with the current configuration.
+
+The project uses the `cf` CLI. Cloudflare product docs often show Wrangler commands and `wrangler.jsonc` keys; translate them to `cf` commands and camelCase `cloudflare.config.ts` fields with `cf cli search`, `--help`, and the Wrangler-to-`cf` reference instead of adding a Wrangler configuration file.
 
 ### Workflow
 
-1. Read `wrangler.jsonc` and the code using affected bindings/runtime features.
+1. Read `cloudflare.config.ts` and the code using affected bindings/runtime features.
 2. Make the smallest persistent configuration change possible.
 3. Preserve useful comments.
-4. Do not bump `compatibility_date` as unrelated maintenance.
+4. Do not bump `compatibilityDate` as unrelated maintenance.
 5. Run Cloudflare type generation when runtime typing assumptions change, before the final lint/test/build pass.
 6. Review generated changes before committing them.
 7. Run full validation.
@@ -261,7 +263,7 @@ Do not change deployed routes, custom domains, account identifiers, secrets, pro
 
 ## Cloudflare type generation
 
-Use whenever Worker bindings, compatibility flags, compatibility date, or runtime typing assumptions change, including relevant Wrangler/workerd upgrades.
+Use whenever Worker bindings, compatibility flags, compatibility date, or runtime typing assumptions change, including relevant `cf`/workerd upgrades.
 
 ### Command
 
@@ -273,10 +275,10 @@ npm run cf-typegen
 
 1. Make the intentional configuration or dependency change first.
 2. Run `npm run cf-typegen`.
-3. Review `worker-configuration.d.ts`, including its generation header and `Env`/`ASSETS` declarations, against the current configuration and resolved top-level Wrangler/workerd toolchain. Compare the Vite plugin's nested runtime separately; `npm run cf-typegen` invokes the repository's top-level Wrangler CLI.
-4. Commit generated changes only when they reflect the intentional configuration change.
+3. Review `.cloudflare/types/index.d.ts`, including its runtime header and the inferred `Env`/`ASSETS` types, against the current configuration and resolved workerd. The file is ignored; there is nothing to commit.
+4. Keep `module: "preserve"` in `tsconfig.worker.json`. Under `nodenext`, the generated file's extensionless `cloudflare.config` import fails silently and `Env` widens to an index signature, so binding typos stop being type errors.
 5. Never hand-edit generated sections to hide a configuration/type mismatch.
-6. Run lint, tests, and build after generation so the final checks include the generated file.
+6. Run lint, tests, and build after generation. `npm run build` regenerates the types itself before `tsc -b`.
 
 ## Dependency maintenance
 
@@ -289,10 +291,10 @@ Use for `package.json`, `package-lock.json`, dependency upgrades, removals, or a
 3. Prefer actively maintained packages with a narrow purpose.
 4. Change `package.json` and `package-lock.json` together.
 5. Review lifecycle/install scripts.
-6. Review transitive impact for privileged or security-sensitive packages. After relevant Wrangler/workerd upgrades, compare the generated runtime header and run **Cloudflare type generation** when runtime typing assumptions change.
+6. Review transitive impact for privileged or security-sensitive packages. After relevant `cf`/workerd upgrades, compare the generated runtime header and run **Cloudflare type generation** when runtime typing assumptions change.
 7. Run lint, tests, and build.
 
-Use `npm ci` for an unchanged, synchronized manifest and lockfile. Use `npm install` for intentional dependency or lockfile changes. Review both direct and nested resolutions, especially Wrangler, the Cloudflare Vite plugin, and workerd, rather than assuming one shared runtime version.
+Use `npm ci` for an unchanged, synchronized manifest and lockfile. Use `npm install` for intentional dependency or lockfile changes. Review both direct and nested resolutions, especially `cf`, the Cloudflare Vite plugin, Miniflare, and workerd, rather than assuming one shared runtime version.
 
 Do not bundle unrelated dependency upgrades into another task.
 
@@ -416,7 +418,7 @@ Use for Markdown, comments, README material, agent instructions, and other non-e
 - Update adjacent documentation when a behavior change would otherwise leave instructions stale.
 - Avoid copying version numbers into many files unless they provide real operational value.
 - Date retained drift notes and compare generated headers, manifest ranges, and direct/nested lockfile resolutions instead of retaining historical installation claims as current evidence.
-- Verify command descriptions against npm scripts, routing claims against both Worker code and Wrangler configuration, and CI/deployment claims against workflow triggers, active steps, job conditions, and observed external check runs. A commented Actions job does not describe Cloudflare's independent build integration.
+- Verify command descriptions against npm scripts, routing claims against both Worker code and `cloudflare.config.ts`, and CI/deployment claims against workflow triggers, active steps, job conditions, and observed external check runs. A commented Actions job does not describe Cloudflare's independent build integration.
 - Verify relative Markdown links and referenced repository paths, and keep policy in `AGENTS.md` consistent with workflows in this file.
 - Check any tracked environment files for intentional public-safe client configuration; reject secrets and local-only values.
 - Run `git diff --check` and confirm the diff contains only intended documentation files. No dependency installation is needed for this check.
@@ -472,6 +474,8 @@ Deployment is a remote mutation. Before running it:
 5. deploy only within the scope explicitly requested.
 
 Do not treat a normal code or documentation task as implicit deployment approval.
+
+`npm run deploy` runs `cf deploy --prebuilt` after a full build. Use `npx cf deploy --prebuilt --dry-run` after `npm run build` to check the bindings and assets without uploading anything.
 
 The `main` push Actions workflow currently runs validation only: its deployment job is commented out. A future change could restore that job, so check the live workflow before publishing. A topic-branch PR keeps `main` unchanged, but the independent Workers Builds integration may still run according to its configured branch/build settings. Report its observed results separately from production deployment.
 

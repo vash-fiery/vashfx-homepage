@@ -19,7 +19,7 @@ frontend:
 
 backend:
   - changed-files:
-      - any-glob-to-any-file: ['worker/**', 'wrangler.jsonc', 'worker-configuration.d.ts', 'tsconfig.worker.json']
+      - any-glob-to-any-file: ['worker/**', 'cloudflare.config.ts', 'tsconfig.worker.json']
 
 # Same label Dependabot uses for GitHub Actions updates
 github_actions:
